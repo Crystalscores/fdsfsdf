@@ -1,0 +1,47 @@
+[
+ {
+  "name": "Перекрёсток Туманов",
+  "biome": "temperate_forest",
+  "level_range": [
+   1,
+   10
+  ],
+  "capital": "Гринхолм"
+ },
+ {
+  "name": "Пепельные Пределы",
+  "biome": "ashen_wastes",
+  "level_range": [
+   10,
+   25
+  ],
+  "capital": "Кэр-Дром"
+ },
+ {
+  "name": "Ледяные Шипы",
+  "biome": "tundra_mountains",
+  "level_range": [
+   25,
+   40
+  ],
+  "capital": "Виндфолл"
+ },
+ {
+  "name": "Гиблые Топи",
+  "biome": "cursed_swamp",
+  "level_range": [
+   40,
+   55
+  ],
+  "capital": "Морнхейвен"
+ },
+ {
+  "name": "Разлом Бездны",
+  "biome": "abyss_rift",
+  "level_range": [
+   55,
+   70
+  ],
+  "capital": "Цитадель культа"
+ }
+]
