@@ -1,0 +1,54 @@
+# CI/CD для GitLab (альтернатива GitHub Actions — тот же пайплайн)
+# Runner: docker-executor с образом python:3.12
+image: python:3.12
+
+stages: [lint, test, validate, package]
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths: [.cache/pip]
+
+default:
+  before_script:
+    - python --version
+    - pip install --quiet ruff pytest jsonschema
+
+lint:
+  stage: lint
+  script:
+    - find game -name "*.py" ! -path "*__pycache__*" -print0 | xargs -0 -n1 python -m py_compile
+    - cd game && ruff check src/game_data scripts assets/blender
+
+tests:
+  stage: test
+  parallel:
+    matrix:
+      - PYVER: ["3.11", "3.12"]
+  image: python:$PYVER
+  script:
+    - cd game
+    - python src/game_data/test_game.py
+    - python -m PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -p no:cacheprovider src/game_data/test_game.py -q --maxfail=1
+
+data-validation:
+  stage: validate
+  script:
+    - python scripts/validate_datatables.py
+    - cd game && python scripts/export_datatables.py
+    - git diff --quiet -- unreal_datatables || (echo "unreal_datatables устарели — выполните export_datatables.py"; exit 1)
+    - cd .. && python scripts/check_ue_cpp.py game/src/engine/cpp
+  artifacts:
+    paths: [game/unreal_datatables/]
+    expire_in: 30 days
+
+package-devkit:
+  stage: package
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - mkdir -p dist
+    - tar -czf dist/sera-abyss-devkit.tar.gz -C game unreal_datatables src/engine/cpp assets/blender scripts README.md
+  artifacts:
+    paths: [dist/sera-abyss-devkit.zip]

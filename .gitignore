@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+
+dist/
+.pytest_cache/
+*.blend
+assets/blender/exported/

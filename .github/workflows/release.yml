@@ -1,0 +1,86 @@
+name: Release - Sera of the Abyss
+
+# Continuous Delivery: релиз создаётся по тегу vX.Y.Z (и на push в main — pre-release)
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # 0. Прогон того же качества, что и CI, перед выпуском
+  gate-tests:
+    name: Release gate (tests + data validation)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Smoke tests
+        working-directory: game
+        run: python src/game_data/test_game.py
+      - name: Validate datatables
+        run: python scripts/validate_datatables.py
+      - name: UE C++ static checks
+        run: python scripts/check_ue_cpp.py game/src/engine/cpp
+
+  # 1. Сборка релизных артефактов
+  build:
+    name: Build release assets
+    needs: gate-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Regenerate Data Tables (свежий экспорт дизайна)
+        working-directory: game
+        run: |
+          pip install --quiet --upgrade pip
+          python scripts/export_datatables.py
+      - name: Pack dev-kit (UE DataTables + C++ + Blender pipeline)
+        run: |
+          mkdir -p dist
+          tar -czf dist/sera-abyss-devkit-${GITHUB_REF_NAME}.tar.gz \
+              -C game unreal_datatables src/engine/cpp assets/blender scripts README.md
+          tar -czf dist/sera-abyss-datatables-${GITHUB_REF_NAME}.tar.gz game/unreal_datatables
+      - name: Checksums
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/
+
+  # 2. Публикация GitHub Release (CD)
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+      - name: Create / update release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            ## Сера Бездны — билд ${{ github.ref_name }}
+            Артефакты для команды разработки в Unreal Engine 5.4 / Blender 4.x:
+            - **dev-kit.tar.gz** — Data Tables (JSON/CSV), C++ классы персонажа, Blender-пайплайн ассетов, скрипты экспорта
+            - **datatables.tar.gz** — только DT_* для импорта в UE Editor
+            - **SHA256SUMS.txt** — контрольные суммы
+
+            Как импортировать: см. `game/README.md` -> раздел "Unreal Engine".
