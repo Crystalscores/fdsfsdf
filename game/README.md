@@ -17,7 +17,39 @@ game/
 │   └── batch_export.py     # скрипт Blender: low-poly прототипы + экспорт FBX/glTF
 ├── scripts/export_datatables.py  # JSON/CSV -> Data Tables для UE
 └── unreal_datatables/       # DT_Quests, DT_SkillTrees, DT_Bestiary, DT_SeasonPass...
+
+../.github/workflows/       # CI (ci.yml) и CD (release.yml) — GitHub Actions
+../.gitlab-ci.yml           # тот же пайплайн для GitLab CI
+../scripts/                 # валидаторы для CI (DT-целостность, UE C++ статика)
+../Makefile                 # локальный прогон всех CI-гейтов одной командой
 ```
+
+## CI / CD
+
+**CI** запускается на каждый push/PR (`main`, `dev`) и состоит из гейтов:
+1. **lint** — ruff (правила в `game/ruff.toml`) + проверка синтаксиса всех .py;
+2. **tests** — смоук-тесты логики (сюжет→навыки, пропуск→скины, сейвы, бой) на
+   ubuntu/windows × python 3.11/3.12 (pytest);
+3. **data-validation** — `scripts/validate_datatables.py`: схемы, уникальность id,
+   ссылки квесты→регионы/ветки, бестиарий→регионы+слабости, бизнес-правила IAP
+   (цена ≤ $29.99, «только косметика»), синхрон CSV/JSON, а также **проверка, что
+   `unreal_datatables/` не разошлись с экспортом дизайна**; артефакт `ue-datatables`;
+4. **cpp-static** — `scripts/check_ue_cpp.py`: UCLASS/GENERATED_BODY/.generated.h,
+   баланс скобок, соответствие объявлений .h и реализаций .cpp;
+5. **package-devkit** — tar.gz со всеми материалами для команды UE (только `main`).
+
+**CD** (`.github/workflows/release.yml`): по тегу `vX.Y.Z` — повторный гейт качества,
+свежая регенерация Data Tables, сборка `sera-abyss-devkit-vX.Y.Z.tar.gz` +
+`sera-abyss-datatables-vX.Y.Z.tar.gz` + SHA256SUMS и публикация GitHub Release.
+
+Локальный прогон всего пайплайна перед пушем:
+```bash
+make ci        # lint + tests + validate + cpp
+make release   # то же + подсказка по тегированию
+# релиз: git tag v1.0.0 && git push origin v1.0.0
+```
+Зависимости CI: `pip install -r game/requirements-dev.txt` (ruff, pytest, jsonschema).
+Обновления действий/зависимостей — через Dependabot (`.github/dependabot.yml`).
 
 ## Сюжет (классика жанра + креативные твисты)
 Мир **Эльдгар**, 5 регионов (леса → пепельные пустоши → лёд → топи → Разлом Бездны).
