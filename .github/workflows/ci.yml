@@ -1,0 +1,115 @@
+name: CI - Sera of the Abyss
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  lint:
+    name: Lint (ruff + syntax)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install ruff
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff
+      - name: Ruff check
+        working-directory: game
+        run: ruff check src/game_data scripts assets/blender  # правила — в game/ruff.toml
+      - name: Python syntax of all .py
+        run: |
+          find game -name "*.py" ! -path "*__pycache__*" -print0 \
+            | xargs -0 -n1 python -m py_compile
+          echo "Syntax OK"
+
+  tests:
+    name: Tests (${{ matrix.os }} / py${{ matrix.python }})
+    needs: lint
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Smoke tests (game logic)
+        working-directory: game
+        run: python src/game_data/test_game.py
+      - name: Run via pytest
+        working-directory: game
+        run: |
+          pip install pytest
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -p no:cacheprovider src/game_data/test_game.py -q --maxfail=1
+
+  data-validation:
+    name: DataTables validation + export sync
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Validate DT_* integrity & cross-references
+        run: python scripts/validate_datatables.py
+      - name: Regenerate export from design source
+        working-directory: game
+        run: python scripts/export_datatables.py
+      - name: Export must match committed unreal_datatables/
+        run: |
+          if ! git diff --quiet -- game/unreal_datatables; then
+            echo "::error::unreal_datatables are stale. Run scripts/export_datatables.py and commit."
+            git diff --stat -- game/unreal_datatables
+            exit 1
+          fi
+          echo "DataTables in sync with design OK"
+      - name: Upload datatables artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ue-datatables
+          path: game/unreal_datatables/
+          retention-days: 30
+
+  cpp-static:
+    name: UE C++ static checks
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: UCLASS / GENERATED_BODY / braces
+        run: python scripts/check_ue_cpp.py game/src/engine/cpp
+
+  package-devkit:
+    name: Pack dev-kit (DT + C++ + Blender)
+    needs: [tests, data-validation, cpp-static]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build archive (tar.gz — без внешних зависимостей)
+        run: |
+          mkdir -p dist
+          tar -czf dist/sera-abyss-devkit.tar.gz \
+              -C game unreal_datatables src/engine/cpp assets/blender scripts README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sera-abyss-devkit
+          path: dist/sera-abyss-devkit.zip

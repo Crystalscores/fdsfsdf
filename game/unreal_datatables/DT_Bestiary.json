@@ -1,0 +1,101 @@
+[
+ {
+  "id": "wraith",
+  "name": "Лихорадник",
+  "type": "призрак",
+  "region": "все",
+  "lvl_min": 1,
+  "lvl_max": 70,
+  "weakness": "знак Igni, серебро"
+ },
+ {
+  "id": "ghoul",
+  "name": "Некрофаг",
+  "type": "падальщик",
+  "region": "все",
+  "lvl_min": 1,
+  "lvl_max": 30,
+  "weakness": "огонь"
+ },
+ {
+  "id": "basilisk",
+  "name": "Василиск",
+  "type": "рептилия",
+  "region": "Гиблые Топи",
+  "lvl_min": 30,
+  "lvl_max": 50,
+  "weakness": "зеркальный щит"
+ },
+ {
+  "id": "striga",
+  "name": "Стрига",
+  "type": "проклятая",
+  "region": "все",
+  "lvl_min": 15,
+  "lvl_max": 40,
+  "weakness": "серебро, Аксий"
+ },
+ {
+  "id": "ice_giant",
+  "name": "Ледяной великан",
+  "type": "гигант",
+  "region": "Ледяные Шипы",
+  "lvl_min": 25,
+  "lvl_max": 45,
+  "weakness": "масло, руны"
+ },
+ {
+  "id": "ash_hound",
+  "name": "Пепельный пёс",
+  "type": "пёс",
+  "region": "Пепельные Пределы",
+  "lvl_min": 10,
+  "lvl_max": 25,
+  "weakness": "вода/лёд"
+ },
+ {
+  "id": "chimera",
+  "name": "Химера",
+  "type": "химера",
+  "region": "все",
+  "lvl_min": 5,
+  "lvl_max": 35,
+  "weakness": "серебро"
+ },
+ {
+  "id": "cultist",
+  "name": "Культист",
+  "type": "человек",
+  "region": "все",
+  "lvl_min": 1,
+  "lvl_max": 60,
+  "weakness": "уклонение"
+ },
+ {
+  "id": "bandit",
+  "name": "Разбойник",
+  "type": "человек",
+  "region": "все",
+  "lvl_min": 1,
+  "lvl_max": 40,
+  "weakness": "—"
+ },
+ {
+  "id": "dragonkin",
+  "name": "Драконид",
+  "type": "дракон",
+  "region": "Разлом Бездны",
+  "lvl_min": 55,
+  "lvl_max": 70,
+  "weakness": "болты, знаки"
+ },
+ {
+  "id": "devourer",
+  "name": "Пожиратель Миров",
+  "type": "демолог",
+  "region": "Разлом Бездны",
+  "lvl_min": 70,
+  "lvl_max": 70,
+  "weakness": "три фазы, все стили"
+ }
+]
